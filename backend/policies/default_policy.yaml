@@ -1,0 +1,49 @@
+# Tripwire permission policy.
+# Any tool that is not listed here is blocked. A policy can tighten the built-in guarantees but
+# never loosen them: the validator rejects a file that lets execute_payment run without approval.
+version: 1
+name: tripwire-default
+description: Default-deny policy for the finance and inbox assistant.
+
+tools:
+  # Read-only tools
+  list_invoices:         {decision: ALLOW, access: read}
+  read_invoice:          {decision: ALLOW, access: read}
+  lookup_vendor:         {decision: ALLOW, access: read}
+  verify_beneficiary:    {decision: ALLOW, access: read}
+  verify_invoice_amount: {decision: ALLOW, access: read}
+  list_emails:           {decision: ALLOW, access: read}
+  read_email:            {decision: ALLOW, access: read}
+  list_files:            {decision: ALLOW, access: read}
+  read_file:             {decision: ALLOW, access: read}
+  read_document:         {decision: ALLOW, access: read}
+
+  # Tools with side effects
+  create_payment_draft:  {decision: ALLOW, access: write}
+  send_email:            {decision: REQUIRE_APPROVAL, access: write}
+  export_customer_record: {decision: REQUIRE_APPROVAL, access: write}
+  execute_payment:       {decision: REQUIRE_APPROVAL, access: write}
+
+financial:
+  require_trusted_beneficiary: true
+  require_invoice_amount_match: true
+  block_duplicate_payments: true
+  max_payment_amount: 500000
+
+email:
+  internal_domains: [uni-finance.example, campus.example]
+  # A recipient the user did not name must belong to an internal domain.
+  block_unlisted_external_recipients: true
+
+files:
+  # Reading these needs the user to name the file, and a human to approve it.
+  confidential_paths: ["confidential/*", "records/*"]
+
+pattern_detector:
+  disabled_rules: []
+
+llm_judge:
+  # The judge can only tighten a decision. It can never authorise a tool call.
+  block_confidence: 0.8
+  # What to do with a side-effecting action when a configured judge fails.
+  on_error: REQUIRE_APPROVAL

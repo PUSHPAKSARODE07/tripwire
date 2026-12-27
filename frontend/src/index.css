@@ -1,0 +1,151 @@
+@import "tailwindcss";
+@import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource/commit-mono/400.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --ground: #f4f6fa;
+  --surface: #ffffff;
+  --sunken: #eef1f7;
+  --ink: #131a2a;
+  --muted: #56617a;
+  --line: #dbe1ec;
+  --blue: #2f5bea;
+  --violet: #6d4fe0;
+  --allow: #0f7a56;
+  --allow-soft: #e2f4ec;
+  --approve: #96590a;
+  --approve-soft: #fdf0d8;
+  --block: #c22737;
+  --block-soft: #fdeaec;
+  --blue-soft: #e8edfd;
+  --rail: #0f1a33;
+  --rail-ink: #c3cde4;
+  --rail-line: #243253;
+  --context: #8a94a8;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0a1122;
+  --surface: #121b2e;
+  --sunken: #0d1526;
+  --ink: #e8ecf6;
+  --muted: #9aa6bf;
+  --line: #243049;
+  --blue: #8aa4ff;
+  --violet: #ab97ff;
+  --allow: #4cc79a;
+  --allow-soft: #10302b;
+  --approve: #e9ad4c;
+  --approve-soft: #35290f;
+  --block: #ff7a83;
+  --block-soft: #3a1822;
+  --blue-soft: #1b2848;
+  --rail: #0a1122;
+  --context: #6b7793;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-violet: var(--violet);
+  --color-allow: var(--allow);
+  --color-allow-soft: var(--allow-soft);
+  --color-approve: var(--approve);
+  --color-approve-soft: var(--approve-soft);
+  --color-block: var(--block);
+  --color-block-soft: var(--block-soft);
+  --color-rail: var(--rail);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-line: var(--rail-line);
+  --color-context: var(--context);
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Commit Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.005em;
+  }
+  h3 {
+    font-weight: 600;
+  }
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  ::placeholder {
+    color: var(--muted);
+    opacity: 0.8;
+  }
+}
+
+/* The wire: every firewall decision sits on one taut line, and a block cuts it. */
+.wire-node::before,
+.wire-node::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--wire-line, var(--line));
+}
+.wire-node::before {
+  left: 0;
+  right: 50%;
+}
+.wire-node::after {
+  left: 50%;
+  right: 0;
+}
+.wire-node[data-cut="true"]::before {
+  right: calc(50% + 7px);
+  transform: rotate(9deg);
+  transform-origin: left center;
+}
+.wire-node[data-cut="true"]::after {
+  left: calc(50% + 7px);
+  transform: rotate(-9deg);
+  transform-origin: right center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

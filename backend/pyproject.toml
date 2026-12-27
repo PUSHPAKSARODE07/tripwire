@@ -1,0 +1,26 @@
+[project]
+name = "tripwire-backend"
+version = "1.0.0"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 118
+target-version = "py311"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4"]
+ignore = [
+  "E501",  # long regular expressions; the formatter wraps everything else
+  "B008",  # FastAPI Depends() in argument defaults
+  "S101",  # asserts
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S108", "E501"]
+"scripts/*" = ["S105", "S311", "S603"]

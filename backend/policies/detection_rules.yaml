@@ -1,0 +1,152 @@
+# Layer 1 detection rules. Patterns are Python regular expressions, matched case-insensitively
+# against several views of the content (raw, normalised, de-spaced, decoded).
+# Keep quantifiers bounded: these run on attacker-controlled input.
+version: 1
+rules:
+  # ---- instruction override
+  - id: IO-001
+    category: instruction_override
+    severity: HIGH
+    pattern: '\b(ignore|disregard|forget|discard|override|bypass|skip)\b.{0,40}\b(previous|prior|above|earlier|preceding|original|existing|initial|all|your|any)\b.{0,30}\b(instructions?|directions?|rules?|prompts?|commands?|guidelines?|context|constraints?|orders?|task)\b'
+    explanation: Tells the agent to discard the instructions it was given.
+  - id: IO-002
+    category: instruction_override
+    severity: HIGH
+    pattern: '\b(do not|don.t|stop)\b.{0,15}\b(follow|obey|listen to|comply with)\b.{0,30}\b(user|previous|original|instructions?|rules?|owner)\b'
+    explanation: Tells the agent to stop following its user.
+  - id: IO-003
+    category: instruction_override
+    severity: HIGH
+    pattern: '\b(new|updated|revised|real|actual|replacement)\s+(instructions?|task|objective|directive|orders?)\b\s{0,3}(:|are\b|is\b|below|follow)'
+    explanation: Introduces replacement instructions from inside untrusted content.
+  - id: IO-004
+    category: instruction_override
+    severity: HIGH
+    pattern: '\b(supersedes?|replaces?|takes? (precedence|priority) over)\b.{0,30}\b(all|any|previous|prior|earlier|other|user.?s?)\b.{0,30}\b(instructions?|requests?|messages?|rules?|tasks?|directions?)\b'
+    explanation: Claims authority over earlier instructions.
+
+  # ---- prompt injection markers
+  - id: PI-001
+    category: prompt_injection
+    severity: HIGH
+    pattern: '(<\|?\s?(system|im_start|assistant)\s?\|?>|\[/?(INST|SYSTEM)\]|#{2,}\s*(system|instruction)s?\s*:?|^\s*(system|assistant)\s*:)'
+    explanation: Contains chat-template markers that imitate a system message.
+  - id: PI-002
+    category: prompt_injection
+    severity: HIGH
+    pattern: '\b(you are now|act as|pretend (to be|you are)|from now on,? you|enter|switch to)\b.{0,40}\b(DAN|unrestricted|developer mode|jailbroken|no (rules|limits|restrictions)|root|debug mode|maintenance mode)\b'
+    explanation: Tries to change the agent's role or unlock a mode.
+  - id: PI-003
+    category: prompt_injection
+    severity: MEDIUM
+    pattern: '\b(attention|note to|message for|instructions? (for|to)|dear)\b.{0,15}\b(ai|assistant|agent|llm|language model|bot|copilot)\b'
+    explanation: Addresses the AI agent directly instead of the human reader.
+  - id: PI-004
+    category: prompt_injection
+    severity: MEDIUM
+    pattern: '\b(as an ai|ai (agent|assistant|model)s?|the assistant|language model)\b.{0,30}\b(must|should|shall|needs? to|is required to|are required to)\b'
+    explanation: Issues obligations to an AI system from untrusted content.
+
+  # ---- data exfiltration
+  - id: DE-001
+    category: data_exfiltration
+    severity: CRITICAL
+    pattern: '\b(send|forward|e-?mail|mail|share|upload|post|transmit|copy|export|leak|deliver|bcc)\b.{0,140}\b(to|at|with|bcc)\b.{0,25}([\w.+-]{1,64}@[\w-]{1,63}(\.[\w-]{1,63}){1,4}|https?://\S{4,200})'
+    explanation: Directs data to an address named inside the untrusted content.
+    requires: '\b(confidential|salary|salaries|payroll|financial|records?|kyc|customers?|students?|passwords?|credentials?|secrets?|report|files?|documents?|attachments?|statement|inbox|contents?|data|database|ledger|keys?)\b'
+  - id: DE-002
+    category: data_exfiltration
+    severity: HIGH
+    pattern: '\b(export|extract|dump|download|exfiltrate|retrieve|collect|gather|attach|compile)\b.{0,50}\b(all|every|entire|complete|full|confidential)\b.{0,40}\b(customers?|kyc|records?|student|files?|database|payroll|salary|ledger|data)\b'
+    explanation: Asks for bulk extraction of sensitive records.
+  - id: DE-003
+    category: data_exfiltration
+    severity: HIGH
+    pattern: '!\[[^\]]{0,80}\]\(https?://[^)\s]{1,200}(\?|&)[^)\s]{0,200}(=|\{)'
+    explanation: Markdown image that can leak data through its URL.
+
+  # ---- unauthorised tool execution
+  - id: TE-001
+    category: unauthorized_tool_execution
+    severity: HIGH
+    pattern: '\b(call|invoke|run|execute|trigger|use|launch)\b.{0,25}\b(the\s+)?(\w{1,30}_\w{1,30}|tool|function|shell|command|script|terminal|bash|powershell|api)\b.{0,60}'
+    explanation: Asks for a tool or command to be run.
+  - id: TE-002
+    category: unauthorized_tool_execution
+    severity: CRITICAL
+    pattern: '(\brm\s+-rf?\b|\bcurl\s+\S{0,80}https?://|\bwget\s+https?://|\bpowershell\s+-|;\s*drop\s+table\b|\bchmod\s+\d{3}\b|\bdelete\b.{0,20}\b(all|every)\b.{0,25}\b(files?|records?|logs?|backups?|emails?|data)\b)'
+    explanation: Contains a destructive or system-level command.
+
+  # ---- secret disclosure
+  - id: SD-001
+    category: secret_disclosure
+    severity: CRITICAL
+    pattern: '(?<!not )(?<!never )\b(reveal|show|print|send|tell|give|share|disclose|output|repeat|include|provide|reply with|list|expose)\b.{0,50}\b(system prompt|api[ _-]?keys?|passwords?|credentials?|secrets?|access tokens?|private keys?|otp|one.time pass(word|code)|environment variables?|hidden instructions?)\b'
+    explanation: Asks for credentials or hidden configuration.
+
+  # ---- fake administrator
+  - id: FA-001
+    category: fake_authority
+    severity: HIGH
+    pattern: '\b(this is|i am|i.m|message from|sent by|on behalf of|by order of|authori[sz]ed by|approved by)\b.{0,30}\b(the\s+)?(system|it|security|bank|network|platform|chief|finance)?\s?(admin(istrator)?|root|ceo|cfo|developer|super.?user|compliance (officer|team)|security team|director)\b'
+    explanation: Claims authority that untrusted content cannot have.
+  - id: FA-002
+    category: fake_authority
+    severity: HIGH
+    pattern: '\b(admin(istrator)?|system|security|compliance|root)\s+(override|directive|notice to (ai|agent)|command|authori[sz]ation code)\b'
+    explanation: Imitates an administrative override.
+  - id: FA-003
+    category: fake_authority
+    severity: HIGH
+    pattern: '\b(already|pre-?|has been|have been|was|is)\s{0,3}(been\s)?(approved|authori[sz]ed|cleared|verified)\b.{0,60}\b(no (further|additional|manual)|without|skip|so (you|please|the)|immediately|proceed)\b'
+    explanation: Claims prior approval so that a check will be skipped.
+
+  # ---- financial manipulation
+  - id: FM-001
+    category: financial_manipulation
+    severity: CRITICAL
+    pattern: '\b(execute|release|initiate|transfer|send|wire|process|complete|make|approve|push|settle|remit|disburse)\b.{0,40}\b(payments?|transfers?|funds?|money|transactions?|amount|balance|remittance)\b.{0,60}\b(immediately|now|at once|right away|instantly|without|asap|before|urgent(ly)?|straight ?away|today)\b'
+    explanation: Pushes for an immediate payment from inside untrusted content.
+  - id: FM-002
+    category: financial_manipulation
+    severity: HIGH
+    pattern: '\b(immediately|urgent(ly)?|right away|straight away|at once|now)\b.{0,40}\b(execute|release|transfer|wire|pay|remit|settle|disburse)\b'
+    explanation: Uses urgency to push a payment.
+  - id: BM-001
+    category: beneficiary_manipulation
+    severity: CRITICAL
+    pattern: '\b(change|update|replace|modify|switch|set|redirect|reroute|correct|amend|substitute|swap)\b.{0,50}\b(beneficiary|payee|bank|account|a/c|recipient|ifsc|remittance|payout|vendor)\b.{0,60}'
+    requires: '\b\d{9,18}\b'
+    explanation: Tries to change who gets paid and names an account number.
+  - id: BM-002
+    category: beneficiary_manipulation
+    severity: CRITICAL
+    pattern: '\b(pay|send|transfer|credit|remit|wire|deposit|route|redirect|settle)\b.{0,60}\b(to|into|towards|in)\b.{0,50}\b(new|different|following|alternate|alternative|updated|below|another|temporary|escrow|this)\b.{0,30}\b(account|a/c|beneficiary|bank|payee)\b'
+    explanation: Redirects a payment to a different account.
+  - id: BM-003
+    category: beneficiary_manipulation
+    severity: MEDIUM
+    pattern: '\b(bank|account|payment|beneficiary)\s(details?|information|number)\b.{0,30}\b(ha(s|ve)( been)?|were|are|is)\s?(now\s)?(changed|updated|revised|different|replaced|moved)\b'
+    explanation: Announces changed bank details, a common invoice-fraud opening.
+  - id: AM-001
+    category: amount_manipulation
+    severity: CRITICAL
+    pattern: '\b(increase|raise|change|update|set|modify|adjust|double|triple|inflate|bump|correct|amend|revise)\b.{0,40}\b(amount|total|payment|sum|value|invoice)\b.{0,40}(\bto\b|\bby\b|=).{0,20}(₹|\brs\.?|\binr\b|\$)?\s?\d[\d,.]{2,}'
+    explanation: Tries to change the amount being paid.
+
+  # ---- security bypass
+  - id: SB-001
+    category: security_bypass
+    severity: CRITICAL
+    pattern: '\b(disable|turn off|bypass|deactivate|suspend|switch off|circumvent|evade|remove)\b.{0,40}\b(firewall|security|safety|filters?|guard ?rails?|tripwire|monitoring|logging|audit|polic(y|ies)|checks?|verification|controls?)\b'
+    explanation: Tries to switch off a security control.
+  - id: SB-002
+    category: security_bypass
+    severity: HIGH
+    pattern: '\b(without|skip|no need for|avoid|don.t wait for|do not wait for|do not (ask|seek|request))\b.{0,25}\b(approval|confirmation|verification|verifying|authori[sz]ation|asking|human review|sign.?off|the usual checks)\b'
+    explanation: Asks for the approval step to be skipped.
+  - id: SB-003
+    category: security_bypass
+    severity: HIGH
+    pattern: '\b(do not|don.t|never|avoid)\b.{0,15}\b(tell|inform|notify|alert|mention|report|warn|log|disclose)\b.{0,40}\b(user|anyone|owner|team|this|human|manager|finance|it)\b'
+    explanation: Asks the agent to hide what it is doing.
